@@ -406,3 +406,20 @@ Objdump::Stream& Objdump::operator>><Objdump::GlobalSection>(Stream& stream, Obj
 
     return stream;
 }
+
+template<>
+Objdump::Stream& Objdump::operator>><WasmExport>(Stream& stream, WasmExport& et){
+
+
+    return stream;
+}
+
+
+// exportsection
+template<>
+Objdump::Stream& Objdump::operator>><Objdump::ExportSection>(Stream& stream, Objdump::ExportSection& exportsection){
+    stream >> (Objdump::Section&)exportsection;
+    stream >> exportsection.exports;
+
+    return stream;
+}

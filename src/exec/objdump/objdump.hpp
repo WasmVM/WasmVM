@@ -133,7 +133,7 @@ struct GlobalSection : public Section {
 
 struct ExportSection : public Section {
     ExportSection(Stream& stream) : Section(stream) {}
-    std::vector<WasmGlobal> exports;
+    std::vector<WasmExport> exports;
     std::vector<Bytes> raw_exports;         // Store raw bytes for each export
 };
 
@@ -167,6 +167,7 @@ std::ostream& operator<<(std::ostream&, FunctionSection&);
 std::ostream& operator<<(std::ostream&, TableSection&);
 std::ostream& operator<<(std::ostream&, MemorySection&);
 std::ostream& operator<<(std::ostream&, GlobalSection&);
+// std::ostream& operator<<(std::ostream&, ExportSection&);
 
 
 

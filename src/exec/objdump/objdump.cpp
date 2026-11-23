@@ -119,12 +119,12 @@ int main(int argc, char const *argv[]){
             if(!parse_only) std::cout << global;
         }
 
-        // if(stream.peek_section(stream) == 0x07){
-        //     if(!parse_only) std::cout << ";; export section" << std::endl;
-        //     ExportSection global(stream);
-        //     stream >> global;
-        //     if(!parse_only) std::cout << global;
-        // }
+        if(stream.peek_section(stream) == 0x07){
+            if(!parse_only) std::cout << ";; export section" << std::endl;
+            ExportSection global(stream);
+            stream >> export;
+            if(!parse_only) std::cout << export;
+        }
 
         if(parse_only){
             std::cerr << "Parse complete: sections parsed successfully" << std::endl;
