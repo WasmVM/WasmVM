@@ -77,53 +77,68 @@ int main(int argc, char const *argv[]){
             std::cout << version << " ; WASM_BINARY_VERSION" << std::endl;
         }
 
-        if(stream.peek_section(stream) == 0x01){
-            if(!parse_only) std::cout << ";; type section" << std::endl;
-            TypeSection funcs(stream);
-            stream >> funcs;
-            if(!parse_only) std::cout << funcs;
-        }
-        
-        if(stream.peek_section(stream) == 0x02){
-            if(!parse_only) std::cout << ";; import section" << std::endl;
-            ImportSection import(stream);
-            stream >> import;
-            if(!parse_only) std::cout << import;
-        }
-        
-        if(stream.peek_section(stream) == 0x03){
-            if(!parse_only) std::cout << ";; function section" << std::endl;
-            FunctionSection function(stream);
-            stream >> function;
-            if(!parse_only) std::cout << function;
-        }
+        while(stream.get_istream().peek() != EOF){
+            u32_t section_id = stream.peek_section(stream);
 
-        if(stream.peek_section(stream) == 0x04){
-            if(!parse_only) std::cout << ";; table section" << std::endl;
-            TableSection table(stream);
-            stream >> table;
-            if(!parse_only) std::cout << table;
-        }
-
-        if(stream.peek_section(stream) == 0x05){
-            if(!parse_only) std::cout << ";; memory section" << std::endl;
-            MemorySection memory(stream);
-            stream >> memory;
-            if(!parse_only) std::cout << memory;
-        }
-
-        if(stream.peek_section(stream) == 0x06){
-            if(!parse_only) std::cout << ";; global section" << std::endl;
-            GlobalSection global(stream);
-            stream >> global;
-            if(!parse_only) std::cout << global;
-        }
-
-        if(stream.peek_section(stream) == 0x07){
-            if(!parse_only) std::cout << ";; export section" << std::endl;
-            ExportSection global(stream);
-            stream >> export;
-            if(!parse_only) std::cout << export;
+            switch(section_id){
+                case 0x01: {
+                    if(!parse_only) std::cout << ";; type section" << std::endl;
+                    TypeSection funcs(stream);
+                    stream >> funcs;
+                    if(!parse_only) std::cout << funcs;
+                    break;
+                }
+                case 0x02: {
+                    if(!parse_only) std::cout << ";; import section" << std::endl;
+                    ImportSection import(stream);
+                    stream >> import;
+                    if(!parse_only) std::cout << import;
+                    break;
+                }
+                case 0x03: {
+                    if(!parse_only) std::cout << ";; function section" << std::endl;
+                    FunctionSection function(stream);
+                    stream >> function;
+                    if(!parse_only) std::cout << function;
+                    break;
+                }
+                case 0x04: {
+                    if(!parse_only) std::cout << ";; table section" << std::endl;
+                    TableSection table(stream);
+                    stream >> table;
+                    if(!parse_only) std::cout << table;
+                    break;
+                }
+                case 0x05: {
+                    if(!parse_only) std::cout << ";; memory section" << std::endl;
+                    MemorySection memory(stream);
+                    stream >> memory;
+                    if(!parse_only) std::cout << memory;
+                    break;
+                }
+                case 0x06: {
+                    if(!parse_only) std::cout << ";; global section" << std::endl;
+                    GlobalSection global(stream);
+                    stream >> global;
+                    if(!parse_only) std::cout << global;
+                    break;
+                }
+                case 0x07: {
+                    if(!parse_only) std::cout << ";; export section" << std::endl;
+                    ExportSection export_(stream);
+                    stream >> export_;
+                    break;
+                }
+                default: {
+                    // Sections not implemented by the dumper still need to be skipped
+                    // so parsing can continue through the remaining wasm sections.
+                    stream.get_istream().get();
+                    Bytes section_size = stream.get_u32(stream);
+                    u32_t payload_size = stream.to_u32(section_size);
+                    stream.get_istream().seekg((std::streamoff)payload_size, std::ios::cur);
+                    break;
+                }
+            }
         }
 
         if(parse_only){

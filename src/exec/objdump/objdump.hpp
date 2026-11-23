@@ -37,6 +37,13 @@ inline ::WasmVM::ValueType to_wasm_valtype(ValueType vt){
     }
 }
 
+// Convert an internal RefType to its raw WebAssembly reference-type byte.
+inline byte_t to_objdump_reftype_byte(::WasmVM::RefType rt){
+    return rt == ::WasmVM::RefType::funcref
+        ? (byte_t)ValueType::funcref
+        : (byte_t)ValueType::externref;
+}
+
 struct Bytes : public std::vector<byte_t> {
     Bytes() : std::vector<byte_t>() {}
     Bytes(size_t size) : std::vector<byte_t>(size) {}

@@ -11,9 +11,10 @@ using namespace WasmVM;
 
 // Dumper constructor: calculates address width based on file size
 Objdump::Dumper::Dumper(std::istream& istream){
+    std::istream::pos_type current_position = istream.tellg();
     istream.seekg(0, std::ios::end);
     size_t total_bytes = istream.tellg();
-    istream.seekg(0, std::ios::beg);
+    istream.seekg(current_position);
     address_width = std::log2(total_bytes) / 4 + 1;
 }
 
@@ -179,7 +180,8 @@ std::ostream& Objdump::operator<<(std::ostream& os, Objdump::ImportSection& impo
             [&dumper, &os, &address](TableType  arg){
                 os << "01  ; import kind: table" << std::endl;
                 dumper.print_address(os, ++address);
-                os << (int)arg.reftype << "  ; reftype" << std::endl;
+                os << std::setfill('0') << std::setw(2)
+                   << (int)to_objdump_reftype_byte(arg.reftype) << "  ; Reference Type" << std::endl;
                 dumper.print_address(os, ++address);
                 if(arg.limits.max.has_value()){
                     os << "01  ; maximum presented" << std::endl;
@@ -266,7 +268,8 @@ std::ostream& Objdump::operator<<(std::ostream& os, Objdump::TableSection& table
 
     for(TableType tb : tablesection.tables){
         dumper.print_address(os, ++address);
-        os << (int)tb.reftype << "  ; Reference Type" << std:: endl;
+        os << std::setfill('0') << std::setw(2)
+           << (int)to_objdump_reftype_byte(tb.reftype) << "  ; Reference Type" << std::endl;
         dumper.print_address(os, ++address);
         if(tb.limits.max.has_value()){
             os << "01  ; maximum presented" << std::endl;
