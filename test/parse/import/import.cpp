@@ -27,6 +27,7 @@ Suite import {
         Expect(type3.results.size() == 0);
         FuncType& type4 = test_module.types[3];
         Expect(type4.params.size() == 1);
+        Assert(type4.params.size() > 0);
         Expect(type4.params[0] == ValueType::i32);
         Expect(type4.results.size() == 1);
         Expect(type4.results[0] == ValueType::f64);
