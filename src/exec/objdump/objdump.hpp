@@ -87,6 +87,7 @@ struct Stream {
     Bytes get_f64(Stream&);
     u32_t to_u32(Bytes&);
     u64_t to_u64(Bytes&);
+    i64_t to_i64(Bytes&);
     
     std::istream& get_istream() { return istream; }
     

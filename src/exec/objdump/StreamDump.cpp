@@ -5,6 +5,7 @@
 #include "objdump.hpp"
 #include <iomanip>
 #include <cmath>
+#include <type_traits>
 #include <Util.hpp>
 
 using namespace WasmVM;
@@ -322,8 +323,9 @@ std::ostream& Objdump::operator<<(std::ostream& os, Objdump::MemorySection& memo
     return os;
 }
 
+//TOdo print oopcode
 std::ostream& Objdump::operator<<(std::ostream& os, Objdump::GlobalSection& globalsection){
-    long address = (long)globalsection.size_address + 1;
+    long address = static_cast<long>(globalsection.size_address) + static_cast<long>(globalsection.size.size());
     os << (Objdump::Section&)globalsection;
     
     Dumper dumper(globalsection.stream.get_istream());
@@ -333,9 +335,36 @@ std::ostream& Objdump::operator<<(std::ostream& os, Objdump::GlobalSection& glob
     os << std::hex;
     os << std::setfill('0') << std::setw(2) << globalsection.globals.size() << "  ; Number of global" << std::endl;
 
-    for(WasmGlobal gt : globalsection.globals){
-        os << gt.type.type << std::endl;
-        os << (gt.type.mut ? "variable" : "const") << std::endl;
+    for(size_t i = 0; i < globalsection.globals.size(); ++i){
+        const WasmGlobal& gt = globalsection.globals[i];
+        const Bytes& raw = globalsection.raw_globals[i];
+
+        for(size_t j = 0; j < raw.size(); ++j){
+            dumper.print_address(os, static_cast<long>(raw.address) + static_cast<long>(j));
+            os << std::setfill('0') << std::setw(2) << static_cast<int>(raw[j]);
+            if(j == 0){
+                ValueType value_type = to_objdump_valtype(gt.type.type);
+                os << "  ; " << value_type;
+            }else if(j == 1){
+                os << "  ; " << (gt.type.mut ? "variable" : "const");
+            }else{
+                os << "  ; initializer byte";
+            }
+            os << std::endl;
+        }
+
+        os << "    ; decoded initializer: ";
+        std::visit([&os](const auto& init){
+            using Init = std::decay_t<decltype(init)>;
+            if constexpr(std::is_same_v<Init, Instr::I32_const>){
+                os << "i32.const " << init.value;
+            }else if constexpr(std::is_same_v<Init, Instr::I64_const>){
+                os << "i64.const " << init.value;
+            }else{
+                os << "unsupported constant expression";
+            }
+        }, gt.init);
+        os << std::endl;
     }
 
     os.setf(flags);

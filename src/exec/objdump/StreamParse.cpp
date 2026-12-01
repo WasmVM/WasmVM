@@ -71,6 +71,24 @@ u64_t Objdump::Stream::to_u64(Objdump::Bytes& bytes){
     return value;
 }
 
+i64_t Objdump::Stream::to_i64(Objdump::Bytes& bytes){
+    u64_t value = 0;
+    unsigned shift = 0;
+    for(size_t i = 0; (i < bytes.size()) && (i < 10); ++i){
+        byte_t byte = bytes[i];
+        value |= ((u64_t)byte & 0x7F) << shift;
+        shift += 7;
+
+        if((byte & byte_t{0x80}) == byte_t{0}){
+            if(shift < 64 && (byte & byte_t{0x40}) != byte_t{0}){
+                value |= (~u64_t{0}) << shift;
+            }
+            break;
+        }
+    }
+    return static_cast<i64_t>(value);
+}
+
 // ----- INPUT (PARSING) -----
 // get simple bytes and address
 template<>
@@ -78,7 +96,7 @@ Objdump::Stream& Objdump::operator>><Objdump::Bytes>(Stream& stream, Objdump::By
     bytes.address = stream.istream.tellg();
     for(size_t i = 0; i < bytes.size(); i++){
         char bchar;
-        stream.istream >> bchar; // need to check why istream can output to bchar
+        stream.istream.get(bchar);
         bytes[i] = (byte_t)bchar;
     }
 
@@ -370,7 +388,7 @@ Objdump::Stream& Objdump::operator>><WasmGlobal>(Stream& stream, WasmGlobal& gt)
         }
         case 0x42: {
             Objdump::Bytes byteData = stream.get_u64(stream);
-            u64_t i64_data = stream.to_u64(byteData);
+            i64_t i64_data = stream.to_i64(byteData);
             Instr::I64_const I64(i64_data);
             gt.init = I64;
             break;
@@ -395,14 +413,34 @@ Objdump::Stream& Objdump::operator>><WasmGlobal>(Stream& stream, WasmGlobal& gt)
             break;
     };
 
+    Objdump::Bytes end(1);
+    stream >> end;
+
     return stream;
 }
 
+// Todo: parse opcode
 // globalsection
 template<>
 Objdump::Stream& Objdump::operator>><Objdump::GlobalSection>(Stream& stream, Objdump::GlobalSection& globalsection){
     stream >> (Objdump::Section&)globalsection;
-    stream >> globalsection.globals;
+    globalsection.raw_count = stream.get_u32(stream);
+    u32_t count = stream.to_u32(globalsection.raw_count);
+    globalsection.globals.resize(count);
+    globalsection.raw_globals.clear();
+    globalsection.raw_globals.reserve(count);
+
+    for(u32_t i = 0; i < count; ++i){
+        std::istream::pos_type start = stream.get_istream().tellg();
+        stream >> globalsection.globals[i];
+        std::istream::pos_type end = stream.get_istream().tellg();
+
+        Objdump::Bytes raw(static_cast<size_t>(end - start));
+        stream.get_istream().seekg(start);
+        stream >> raw;
+        stream.get_istream().seekg(end);
+        globalsection.raw_globals.push_back(raw);
+    }
 
     return stream;
 }
